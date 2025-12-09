@@ -103,6 +103,52 @@ export function generatePrompt(
  * @throws Error 如果找不到模板文件
  * @throws Error if template file is not found
  */
+export function loadPromptFromTemplateSync(
+  templatePath: string
+): string {
+  const templateSetName = process.env.TEMPLATES_USE || "en";
+  const builtInTemplatesBaseDir = __dirname;
+
+  let finalPath = "";
+  const checkedPaths: string[] = [];
+
+  // Check specific built-in template directory
+  const specificBuiltInFilePath = path.join(
+    builtInTemplatesBaseDir,
+    `templates_${templateSetName}`,
+    templatePath
+  );
+  checkedPaths.push(`Specific Built-in: ${specificBuiltInFilePath}`);
+  if (fs.existsSync(specificBuiltInFilePath)) {
+    finalPath = specificBuiltInFilePath;
+  }
+
+  // If specific built-in template not found and not 'en'
+  if (!finalPath && templateSetName !== "en") {
+    const defaultBuiltInFilePath = path.join(
+      builtInTemplatesBaseDir,
+      "templates_en",
+      templatePath
+    );
+    checkedPaths.push(`Default Built-in ('en'): ${defaultBuiltInFilePath}`);
+    if (fs.existsSync(defaultBuiltInFilePath)) {
+      finalPath = defaultBuiltInFilePath;
+    }
+  }
+
+  // If template not found in all paths, throw error
+  if (!finalPath) {
+    throw new Error(
+      `Template file not found: '${templatePath}' in template set '${templateSetName}'. Checked paths:\n - ${checkedPaths.join(
+        "\n - "
+      )}`
+    );
+  }
+
+  // Read the found file
+  return fs.readFileSync(finalPath, "utf-8");
+}
+
 export async function loadPromptFromTemplate(
   templatePath: string
 ): Promise<string> {
